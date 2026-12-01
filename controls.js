@@ -1,0 +1,80 @@
+const $ = id => document.getElementById(id);
+function setMode(scattered, focus=false, index=null){
+ mode.scattered=scattered;mode.focus=focus;
+ if(focus)mode.index=index??((mode.index+1)%cards.length);
+ $('scatter').textContent=scattered?'聚成圣诞树':'散开星尘';
+ $('photo').textContent=focus?'下一张相片':'查看相片';
+}
+$('scatter').onclick=()=>setMode(!mode.scattered);
+$('photo').onclick=()=>setMode(true,true);
+canvas.onclick=e=>{
+ const hit=cardHits.find(p=>Math.hypot(e.clientX-p.x,e.clientY-p.y)<Math.max(20,p.w*.7));
+ if(hit)setMode(true,true,hit.i);
+ else if(mode.focus)setMode(true);
+ else setMode(!mode.scattered);
+};
+$('choose').onclick=()=>$('files').click();
+$('files').onchange=async e=>{
+ const loaded=[];
+ for(const file of e.target.files){
+  const url=URL.createObjectURL(file),img=new Image();img.src=url;
+  try{await img.decode();const c=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(img.width,img.height));c.width=Math.max(1,img.width*scale);c.height=Math.max(1,img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);loaded.push(c)}catch{}finally{URL.revokeObjectURL(url)}
+ }
+ if(loaded.length){cards.splice(0,0,...loaded);setMode(true,true,0)}
+ $('status').textContent=loaded.length?'已加入 '+loaded.length+' 张照片（仅本次打开有效）':'未能读取照片，请选 JPG 或 PNG';
+ e.target.value='';
+};
+function clock(){
+ const now=new Date(),target=new Date(now.getFullYear(),11,25);
+ if(now.getMonth()===11&&now.getDate()===25){$('countdown').textContent='❄　今天是圣诞节';return}
+ if(now>target)target.setFullYear(target.getFullYear()+1);
+ const seconds=Math.floor((target-now)/1000);
+ $('countdown').textContent='距圣诞　'+Math.floor(seconds/86400)+' 天　'+[Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join('∶');
+}
+clock();setInterval(clock,1000);
+let stream=null,model=null,frame=0,lastGesture='',candidate='',since=0,lastSeen=0;
+function stopCamera(){
+ cancelAnimationFrame(frame);stream?.getTracks().forEach(track=>track.stop());stream=null;
+ $('webcam').srcObject=null;model?.close();model=null;lastGesture=candidate='';$('camera').textContent='启用手势';
+}
+function gesture(points){
+ const d=(a,b)=>Math.hypot(points[a].x-points[b].x,points[a].y-points[b].y);
+ const extended=[8,12,16,20].filter(i=>d(i,0)>d(i-2,0)*1.18).length;
+ if(extended<=1&&d(8,0)<d(5,0)*1.35)return 'tree';
+ if(d(4,8)<d(5,17)*.38)return 'photo';
+ return extended>=3?'scatter':'';
+}
+function track(now){
+ if(!stream)return;
+ const video=$('webcam');
+ try{
+ if(video.readyState>=2&&now-lastSeen>90){
+  lastSeen=now;const p=model.detectForVideo(video,now).landmarks[0],g=p?gesture(p):'';
+  if(candidate!==g){candidate=g;since=now}
+  if(now-since>180&&g!==lastGesture){
+   lastGesture=g;
+   if(g==='photo')setMode(true,true);
+   if(g==='tree')setMode(false);
+   if(g==='scatter')setMode(true);
+  }
+ }
+ frame=requestAnimationFrame(track);
+ }catch{stopCamera();$('status').textContent='手势识别中断，可重新启用或使用按钮'}
+}
+$('camera').onclick=async()=>{
+ if(stream){stopCamera();$('status').textContent='摄像头已关闭';return}
+ const button=$('camera');button.disabled=true;
+ try{
+  $('status').textContent='请允许摄像头访问';
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
+  $('webcam').srcObject=stream;await $('webcam').play();$('status').textContent='正在加载手势模型…';
+  const root=new URL('./vendor', document.baseURI).href;
+  const {FilesetResolver,HandLandmarker}=await import(root+'/vision_bundle.js');
+  model=await HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(root+'/wasm'),{
+   baseOptions:{modelAssetPath:root+'/hand_landmarker.task'},
+   runningMode:'VIDEO',numHands:1});
+  button.textContent='关闭摄像头';$('status').textContent='张掌散开 · 握拳聚树 · 捏合看相片';frame=requestAnimationFrame(track);
+ }catch(e){stopCamera();$('status').textContent=e.name==='NotAllowedError'?'摄像头权限未开启，可使用右侧按钮':'摄像头或在线模型不可用，可使用页面按钮'}
+ finally{button.disabled=false}
+};
+addEventListener('pagehide',stopCamera);

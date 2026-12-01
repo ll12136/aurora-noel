@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aurora Noël · 圣诞快乐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05091c;color:#fff8e9;font:15px system-ui,"Microsoft YaHei",sans-serif}canvas{display:block;width:100vw;height:100dvh;touch-action:manipulation}header,footer,nav,aside{position:fixed}header{top:6%;left:5%;pointer-events:none;text-shadow:0 2px 12px #041126}header b{font:italic 18px Georgia}h1{font:normal clamp(30px,4.3vw,78px)/1.05 Georgia;margin:.42em 0 .25em;letter-spacing:-.04em}h1 i{font-weight:normal}p{margin:.65em 0}.clock{font:14px ui-monospace,monospace;color:#b9d4e5}nav{right:3%;top:42%;display:grid;gap:8px}button,label{font:inherit;color:#fff6df;background:#0a162cce;border:1px solid #99b4c754;border-radius:9px;padding:9px 13px;cursor:pointer}button:hover,label:hover,button:focus-visible{background:#253452;border-color:#edd09e}footer{bottom:4%;left:5%;right:3%;display:flex;gap:8px;align-items:center;flex-wrap:wrap}aside{bottom:14%;left:5%;max-width:85vw;color:#d5e7f5;text-shadow:0 1px 4px #000;background:#081126bd;border-radius:6px;padding:4px 8px}aside:empty{display:none}video,input{display:none}
+@media(max-width:650px){header{top:4%}header b{font-size:14px}nav{top:auto;bottom:13%;left:5%;right:auto;display:flex}footer{bottom:4%}aside{bottom:21%}button,label{font-size:14px;padding:8px 10px}}
+</style>
+<canvas id="scene" aria-label="极光雪山前的圣诞树和相片"></canvas>
+<header><b>❄　Aurora Noël</b><h1>Merry <i>Christmas</i></h1><div class="clock" id="countdown"></div><p>奶蛙，圣诞快乐！</p></header>
+<nav><button id="scatter">散开星尘</button><button id="photo">查看相片</button></nav>
+<aside id="status" role="status"></aside><footer><button id="camera">启用手势</button><button id="choose">添加照片</button><input id="files" type="file" accept="image/*" multiple></footer><video id="webcam" muted playsinline></video>
+<script src="scene.js"></script><script src="controls.js"></script></html>
